@@ -21,9 +21,9 @@ class PinballBall extends BodyComponent {
     
     final fixtureDef = FixtureDef(
       shape,
-      restitution: 0.8, // 통통 튀는 성질
-      density: 1.0,     // 밀도
-      friction: 0.1,    // 마찰
+      restitution: 0.5, // 자연스러운 바운스
+      density: 1.5,     // 무게감 있는 밀도
+      friction: 0.3,    // 자연스럽게 굴러감
     );
     
     final bodyDef = BodyDef(

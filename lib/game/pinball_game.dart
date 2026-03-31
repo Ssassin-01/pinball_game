@@ -27,7 +27,7 @@ class PinballLotteryGame extends Forge2DGame with PanDetector {
   final double worldHeight = 1200.0;
 
   PinballLotteryGame({required this.state, required this.onGameFinished})
-      : super(gravity: Vector2(0, 20.0), zoom: 10.0);
+      : super(gravity: Vector2(0, 15.0), zoom: 10.0); // 중력 약간 느려서 장애물 상호작용 더 역동적
 
   @override
   Color backgroundColor() => const Color(0xFF0F172A);
@@ -37,10 +37,10 @@ class PinballLotteryGame extends Forge2DGame with PanDetector {
     await super.onLoad();
 
     camera.viewfinder.position = Vector2(0, 50);
-    camera.viewfinder.zoom = 5.0;
+    camera.viewfinder.zoom = 3.0; // 넓은 시야각
 
-    final screenSize = size;
-    final worldWidth = screenSize.x / camera.viewfinder.zoom;
+    // 맵 폭을 고정값으로 설정 (150 단위 = 기존 대비 2배 이상 넓음)
+    final worldWidth = 150.0;
 
     // 좌우 벽
     await world.add(Wall(start: Vector2(-worldWidth / 2, -100), end: Vector2(-worldWidth / 2, worldHeight - 60)));
@@ -201,7 +201,7 @@ class PinballLotteryGame extends Forge2DGame with PanDetector {
   }
 
   void _handleMinimapInput(double localY) {
-    final mapHeight = 250.0;
+    final mapHeight = 200.0;
     final clampedLocalY = localY.clamp(0.0, mapHeight);
     final scaleY = worldHeight / mapHeight;
     _manualCameraY = (clampedLocalY * scaleY).clamp(50.0, worldHeight - 50.0);
@@ -210,8 +210,8 @@ class PinballLotteryGame extends Forge2DGame with PanDetector {
 
 class MinimapComponent extends PositionComponent {
   final PinballLotteryGame gameRef;
-  final double mapWidth = 20.0;
-  final double mapHeight = 250.0;
+  final double mapWidth = 40.0;  // 가로 폭 확장
+  final double mapHeight = 200.0;
 
   MinimapComponent(this.gameRef);
 
@@ -219,46 +219,59 @@ class MinimapComponent extends PositionComponent {
   void onGameResize(Vector2 gameSize) {
     super.onGameResize(gameSize);
     size = Vector2(mapWidth, mapHeight);
-    position = Vector2(gameSize.x - mapWidth - 10, 10);
+    position = Vector2(gameSize.x - mapWidth - 8, 8);
   }
 
   @override
   void render(Canvas canvas) {
     super.render(canvas);
-    // PositionComponent 특성상 canvas(0,0)는 현재 position에 위치합니다.
-    
-    // 미니맵 배경 영역
+
+    // 미니맵 배경
     final rect = Rect.fromLTWH(0, 0, mapWidth, mapHeight);
-    final bgPaint = Paint()..color = Colors.black.withValues(alpha: 0.6);
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(5)), bgPaint);
-    
-    // 실제 월드의 분모 비율
+    final bgPaint = Paint()..color = Colors.black.withValues(alpha: 0.65);
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), bgPaint);
+
+    // 테두리
+    final borderPaint = Paint()
+      ..color = Colors.cyanAccent.withValues(alpha: 0.3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5;
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(6)), borderPaint);
+
     final double scaleY = mapHeight / gameRef.worldHeight;
+    final double scaleX = mapWidth / 150.0; // worldWidth = 150
     final screenSize = gameRef.camera.viewport.size;
-    
-    // 현재 보고 있는 카메라 시야각 사각형 칠하기
+
+    // 현재 카메라 시야 사각형
     final cameraWorldHeight = screenSize.y / gameRef.camera.viewfinder.zoom;
-    final cameraY = gameRef.camera.viewfinder.position.y; 
+    final cameraY = gameRef.camera.viewfinder.position.y;
     final cameraTopY = cameraY - (cameraWorldHeight / 2);
-    
+
     final viewRect = Rect.fromLTWH(
-       0,
-       (cameraTopY * scaleY).clamp(0.0, mapHeight),
-       mapWidth,
-       (cameraWorldHeight * scaleY).clamp(0.0, mapHeight)
+      0,
+      (cameraTopY * scaleY).clamp(0.0, mapHeight),
+      mapWidth,
+      (cameraWorldHeight * scaleY).clamp(5.0, mapHeight),
     );
     final viewPaint = Paint()
-      ..color = Colors.cyanAccent.withValues(alpha: 0.3)
+      ..color = Colors.cyanAccent.withValues(alpha: 0.2)
       ..style = PaintingStyle.fill;
     canvas.drawRRect(RRect.fromRectAndRadius(viewRect, const Radius.circular(3)), viewPaint);
-    
-    // 시뮬레이션 중인 모든 공 위치 점으로 맵핑
+
+    // 시야 테두리
+    final viewBorderPaint = Paint()
+      ..color = Colors.cyanAccent.withValues(alpha: 0.6)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.5;
+    canvas.drawRRect(RRect.fromRectAndRadius(viewRect, const Radius.circular(3)), viewBorderPaint);
+
+    // 공 위치 점
     final balls = gameRef.world.children.whereType<PinballBall>();
     final ballPaint = Paint()..color = Colors.pinkAccent;
     for (final ball in balls) {
-      final ballY = ball.body.position.y;
-      final mapBallY = (ballY * scaleY).clamp(0.0, mapHeight - 3.0);
-      canvas.drawCircle(Offset(mapWidth / 2, mapBallY), 2.0, ballPaint);
+      final bx = (ball.body.position.x + 75) * scaleX; // x: -75~+75 → 0~mapWidth
+      final by = (ball.body.position.y * scaleY).clamp(0.0, mapHeight - 2.0);
+      canvas.drawCircle(Offset(bx.clamp(1.0, mapWidth - 1.0), by), 1.5, ballPaint);
     }
   }
 }

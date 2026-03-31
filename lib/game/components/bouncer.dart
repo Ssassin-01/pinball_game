@@ -12,7 +12,7 @@ class BouncerObj extends BodyComponent {
     required this.initialPosition,
     this.width = 10,
     this.height = 2,
-    this.restitution = 2.0, // High bounciness
+    this.restitution = 1.2, // 절제된 탄성
     this.initialAngle = 0.0,
   });
 

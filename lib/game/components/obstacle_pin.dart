@@ -19,7 +19,7 @@ class ObstaclePin extends BodyComponent {
     final fixtureDef = FixtureDef(
       shape, 
       friction: 0.2, 
-      restitution: 0.4, // 적당한 튕김력
+      restitution: 0.6, // 살아있는 튕김
     );
     final bodyDef = BodyDef(
       position: initialPosition,
